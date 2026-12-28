@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Home Food</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #f4f6f9; color: #333; padding-bottom: 40px; }
+        header { background: #e65100; color: white; text-align: center; padding: 20px 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+        header h1 { font-size: 24px; margin-bottom: 4px; }
+        header p { font-size: 14px; opacity: 0.9; }
+        
+        .tabs { display: flex; max-width: 600px; margin: 15px auto 0; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
+        .tab-btn { flex: 1; padding: 12px; border: none; background: #fff; font-size: 15px; font-weight: bold; cursor: pointer; color: #555; border-bottom: 3px solid transparent; }
+        .tab-btn.active { color: #e65100; border-bottom: 3px solid #e65100; background: #fff8f5; }
+        
+        .container { max-width: 600px; margin: 15px auto; padding: 0 12px; }
+        .card { background: white; border-radius: 10px; padding: 18px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        h2 { font-size: 18px; margin-bottom: 14px; color: #e65100; border-bottom: 1px solid #eee; padding-bottom: 6px; }
+        h3 { font-size: 16px; margin-bottom: 10px; color: #444; }
+        
+        .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+        .menu-item:last-child { border-bottom: none; }
+        .qty-box { display: flex; align-items: center; gap: 10px; }
+        .qty-btn { background: #e65100; color: white; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+        
+        .total-bar { display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; margin-top: 14px; padding-top: 12px; border-top: 2px dashed #ddd; color: #222; }
+        
+        input, select, textarea { width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+        .btn { width: 100%; padding: 13px; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; color: white; background: #2e7d32; }
+        .btn:disabled { background: #9e9e9e; }
+        .btn-orange { background: #e65100; }
+        .btn-blue { background: #1565c0; }
+        .btn-red { background: #c62828; }
+        .btn-sm { width: auto; padding: 6px 12px; font-size: 13px; }
+        
+        .hidden { display: none; }
+        .order-card { border: 1px solid #e0e0e0; border-left: 4px solid #e65100; padding: 12px; border-radius: 6px; margin-bottom: 12px; background: #fafafa; }
+        .order-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 6px; }
+        .badge { padding: 3px 8px; border-radius: 4px; font-size: 12px; background: #ffe0b2; color: #e65100; }
+        .status-msg { margin-top: 12px; padding: 12px; border-radius: 6px; text-align: center; font-weight: bold; display: none; }
+        .success { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+        .error { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+        .note { font-size: 13px; color: #666; text-align: center; margin-top: 8px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Order Home Food</h1>
+    <p>ঘরে তৈরি সুস্বাদু খাবার</p>
+</header>
+
+<div class="tabs">
+    <button type="button" class="tab-btn active" id="tabCustomer" onclick="switchTab('customer')">Customer Order</button>
+    <button type="button" class="tab-btn" id="tabAdmin" onclick="switchTab('admin')">Admin Panel 🔒</button>
+</div>
+
+<!-- CUSTOMER SECTION -->
+<div class="container" id="customerSection">
+    <div class="card">
+        <h2>আজকের খাবারের মেনু</h2>
+        <div id="menuContainer"></div>
+        <div class="total-bar">
+            <span>মোট:</span>
+            <span>₹ <span id="totalPrice">0</span></span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div id="orderBox">
+            <input type="text" id="custName" placeholder="আপনার নাম">
+            <input type="tel" id="custPhone" placeholder="মোবাইল নম্বর">
+            
+            <label style="font-size:14px; font-weight:bold; display:block; margin-bottom:4px;">অর্ডারের ধরন</label>
+            <select id="orderType" onchange="toggleAddress()">
+                <option value="Home Delivery">Home Delivery</option>
+                <option value="Pickup">Pickup</option>
+            </select>
+
+            <textarea id="custAddress" rows="2" placeholder="ঠিকানা (Home Delivery হলে)"></textarea>
+
+            <label style="font-size:14px; font-weight:bold; display:block; margin-bottom:4px;">পেমেন্ট</label>
+            <select id="paymentMethod">
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI</option>
+            </select>
+
+            <button type="button" class="btn" id="orderBtn" onclick="placeOrder()">অর্ডার কনফার্ম করুন</button>
+            <p class="note">অর্ডার সাবমিট করলে সরাসরি আমাদের কাছে পৌঁছে যাবে।</p>
+        </div>
+        <div id="orderStatus" class="status-msg"></div>
+    </div>
+</div>
+
+<!-- ADMIN SECTION -->
+<div class="container hidden" id="adminSection">
+    <div class="card" id="adminLoginBox">
+        <h2>অ্যাডমিন লগইন</h2>
+        <input type="password" id="adminPassInput" placeholder="অ্যাডমিন পাসওয়ার্ড দিন">
+        <button type="button" class="btn btn-orange" onclick="loginAdmin()">লগইন করুন</button>
+        <p class="note" style="margin-top:10px;">(ডিফল্ট পাসওয়ার্ড: admin123)</p>
+    </div>
+
+    <div id="adminDashboard" class="hidden">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h2 style="border:none; margin:0;">নতুন অর্ডারসমূহ (লাইভ)</h2>
+                <div>
+                    <button type="button" class="btn btn-blue btn-sm" onclick="loadOrders()">রিফ্রেশ</button>
+                    <button type="button" class="btn btn-red btn-sm" onclick="lockAdmin()">লক করুন</button>
+                </div>
+            </div>
+            <div id="ordersList"></div>
+        </div>
+
+        <div class="card">
+            <h2>মেনু পরিচালনা (লাইভ আপডেট)</h2>
+            <h3>নতুন খাবার যোগ করুন</h3>
+            <input type="text" id="newItemName" placeholder="খাবারের নাম">
+            <input type="number" id="newItemPrice" placeholder="দাম (₹)">
+            <button type="button" class="btn btn-orange" onclick="addMenuItem()">খাবার যোগ করুন</button>
+            <div id="adminMenuList" style="margin-top:15px;"></div>
+        </div>
+
+        <div class="card">
+            <h3>অ্যাডমিন পাসওয়ার্ড পরিবর্তন করুন</h3>
+            <input type="password" id="oldPass" placeholder="পুরনো পাসওয়ার্ড">
+            <input type="password" id="newPass" placeholder="নতুন পাসওয়ার্ড">
+            <button type="button" class="btn btn-blue" onclick="changePassword()">পাসওয়ার্ড আপডেট করুন</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const NTFY_TOPIC = "devkumar_food_orders_9749";
+
+    const defaultMenu = {
+        "m1": { name: "CRISPY CHIKEN", price: 200 },
+        "m2": { name: "Chiken pokora", price: 100 }
+    };
+
+    let currentMenu = defaultMenu;
+    try {
+        const saved = localStorage.getItem("hf_menu");
+        if (saved) currentMenu = JSON.parse(saved);
+    } catch (e) {}
+
+    let cart = {};
+
+    function switchTab(tab) {
+        document.getElementById("tabCustomer").classList.toggle("active", tab === "customer");
+        document.getElementById("tabAdmin").classList.toggle("active", tab === "admin");
+        document.getElementById("customerSection").classList.toggle("hidden", tab !== "customer");
+        document.getElementById("adminSection").classList.toggle("hidden", tab !== "admin");
+        if (tab === "admin") loadOrders();
+    }
+
+    function toggleAddress() {
+        const type = document.getElementById("orderType").value;
+        const addr = document.getElementById("custAddress");
+        addr.style.display = (type === "Pickup") ? "none" : "block";
+    }
+
+    function renderMenus() {
+        const custContainer = document.getElementById("menuContainer");
+        const adminContainer = document.getElementById("adminMenuList");
+        custContainer.innerHTML = "";
+        adminContainer.innerHTML = "";
+
+        Object.keys(currentMenu).forEach(key => {
+            const item = currentMenu[key];
+            if (cart[key] === undefined) cart[key] = 0;
+
+            custContainer.innerHTML += `
+                <div class="menu-item">
+                    <div>
+                        <strong>${item.name}</strong><br>
+                        <span style="color:#666; font-size:14px;">₹${item.price}</span>
+                    </div>
+                    <div class="qty-box">
+                        <button type="button" class="qty-btn" onclick="changeQty('${key}', -1)">-</button>
+                        <span id="qty-${key}">${cart[key]}</span>
+                        <button type="button" class="qty-btn" onclick="changeQty('${key}', 1)">+</button>
+                    </div>
+                </div>
+            `;
+
+            adminContainer.innerHTML += `
+                <div class="menu-item">
+                    <span>${item.name} - <strong>₹${item.price}</strong></span>
+                    <button type="button" class="btn btn-red btn-sm" onclick="deleteMenuItem('${key}')">মুছুন</button>
+                </div>
+            `;
+        });
+        updateTotal();
+    }
+
+    function changeQty(key, delta) {
+        if ((cart[key] || 0) + delta >= 0) {
+            cart[key] = (cart[key] || 0) + delta;
+            document.getElementById(`qty-${key}`).innerText = cart[key];
+            updateTotal();
+        }
+    }
+
+    function updateTotal() {
+        let total = 0;
+        Object.keys(currentMenu).forEach(key => {
+            total += (cart[key] || 0) * Number(currentMenu[key].price);
+        });
+        document.getElementById("totalPrice").innerText = total;
+        return total;
+    }
+
+    function placeOrder() {
+        const total = updateTotal();
+        const name = document.getElementById("custName").value.trim();
+        const phone = document.getElementById("custPhone").value.trim();
+        const type = document.getElementById("orderType").value;
+        const address = document.getElementById("custAddress").value.trim();
+        const payment = document.getElementById("paymentMethod").value;
+
+        if (total === 0) {
+            alert("দয়া করে অন্তত একটি খাবার সিলেক্ট করুন!");
+            return;
+        }
+        if (!name || !phone) {
+            alert("দয়া করে আপনার নাম এবং মোবাইল নম্বর লিখুন!");
+            return;
+        }
+        if (type === "Home Delivery" && !address) {
+            alert("দয়া করে ডেলিভারি ঠিকানা লিখুন!");
+            return;
+        }
+
+        const btn = document.getElementById("orderBtn");
+        const statusDiv = document.getElementById("orderStatus");
+        btn.disabled = true;
+        btn.innerText = "অর্ডার পাঠানো হচ্ছে...";
+
+        let itemsArr = [];
+        Object.keys(currentMenu).forEach(key => {
+            if (cart[key] > 0) {
+                itemsArr.push(`${currentMenu[key].name} x ${cart[key]}`);
+            }
+        });
+
+        const orderData = {
+            name: name,
+            phone: phone,
+            type: type,
+            address: type === "Pickup" ? "Self Pickup" : address,
+            payment: payment,
+            items: itemsArr.join(", "),
+            total: total,
+            time: new Date().toLocaleTimeString()
+        };
+
+        // ১. অ্যাডমিন প্যানেলের জন্য অর্ডার সেভ করা
+        try {
+            const localOrders = JSON.parse(localStorage.getItem("hf_orders")) || [];
+            localOrders.unshift(orderData);
+            localStorage.setItem("hf_orders", JSON.stringify(localOrders));
+        } catch (e) {}
+
+        // ২. ntfy.sh নোটিফিকেশন পাঠানো (Background fetch + Fallback)
+        const msg = `Name: ${orderData.name} | Phone: ${orderData.phone} | Type: ${orderData.type} | Address: ${orderData.address} | Items: ${orderData.items} | Total: Rs.${orderData.total} (${orderData.payment})`;
+        
+        fetch(`https://ntfy.sh/${NTFY_TOPIC}?title=New+Food+Order&priority=high`, {
+            method: "POST",
+            mode: "no-cors",
+            body: msg
+        }).catch(() => {});
+
+        // ৩. সাথে সাথেই অর্ডার কনফার্মেশন দেখানো এবং ফর্ম রিসেট করা
+        statusDiv.className = "status-msg success";
+        statusDiv.innerText = "✅ আপনার অর্ডার সফলভাবে কনফার্ম হয়েছে! ধন্যবাদ।";
+        statusDiv.style.display = "block";
+
+        document.getElementById("custName").value = "";
+        document.getElementById("custPhone").value = "";
+        document.getElementById("custAddress").value = "";
+        Object.keys(cart).forEach(k => cart[k] = 0);
+        renderMenus();
+
+        btn.disabled = false;
+        btn.innerText = "অর্ডার কনফার্ম করুন";
+    }
+
+    function loginAdmin() {
+        const inputPass = document.getElementById("adminPassInput").value;
+        const savedPass = localStorage.getItem("hf_admin_pass") || "admin123";
+        if (inputPass === savedPass) {
+            document.getElementById("adminLoginBox").classList.add("hidden");
+            document.getElementById("adminDashboard").classList.remove("hidden");
+            document.getElementById("adminPassInput").value = "";
+            loadOrders();
+        } else {
+            alert("ভুল পাসওয়ার্ড!");
+        }
+    }
+
+    function lockAdmin() {
+        document.getElementById("adminDashboard").classList.add("hidden");
+        document.getElementById("adminLoginBox").classList.remove("hidden");
+    }
+
+    function changePassword() {
+        const oldP = document.getElementById("oldPass").value;
+        const newP = document.getElementById("newPass").value;
+        const savedPass = localStorage.getItem("hf_admin_pass") || "admin123";
+        if (oldP !== savedPass) {
+            alert("পুরনো পাসওয়ার্ড মেলেনি!");
+            return;
+        }
+        if (newP.length < 4) {
+            alert("নতুন পাসওয়ার্ড অন্তত ৪ অক্ষরের দিন!");
+            return;
+        }
+        localStorage.setItem("hf_admin_pass", newP);
+        alert("পাসওয়ার্ড সফলভাবে আপডেট হয়েছে!");
+        document.getElementById("oldPass").value = "";
+        document.getElementById("newPass").value = "";
+    }
+
+    function loadOrders() {
+        let local = [];
+        try {
+            local = JSON.parse(localStorage.getItem("hf_orders")) || [];
+        } catch (e) {}
+        
+        const listDiv = document.getElementById("ordersList");
+        if (local.length === 0) {
+            listDiv.innerHTML = "<p>এখনো কোনো অর্ডার আসেনি।</p>";
+            return;
+        }
+        listDiv.innerHTML = "";
+        local.forEach((o, i) => {
+            listDiv.innerHTML += `
+                <div class="order-card">
+                    <div class="order-header">
+                        <span>${o.name} (${o.phone})</span>
+                        <span class="badge">${o.type}</span>
+                    </div>
+                    <p style="font-size:14px; margin-bottom:4px;"><strong>খাবার:</strong> ${o.items}</p>
+                    <p style="font-size:14px; margin-bottom:4px;"><strong>ঠিকানা:</strong> ${o.address}</p>
+                    <p style="font-size:14px; margin-bottom:6px;"><strong>বিল:</strong> ₹${o.total} (${o.payment}) | <small>${o.time || ""}</small></p>
+                    <button type="button" class="btn btn-red btn-sm" onclick="deleteOrder(${i})">অর্ডার মুছুন</button>
+                </div>
+            `;
+        });
+    }
+
+    function deleteOrder(index) {
+        if (!confirm("অর্ডারটি মুছে ফেলতে চান?")) return;
+        const local = JSON.parse(localStorage.getItem("hf_orders")) || [];
+        local.splice(index, 1);
+        localStorage.setItem("hf_orders", JSON.stringify(local));
+        loadOrders();
+    }
+
+    function addMenuItem() {
+        const name = document.getElementById("newItemName").value.trim();
+        const price = Number(document.getElementById("newItemPrice").value);
+        if (!name || price <= 0) {
+            alert("সঠিক নাম ও দাম দিন!");
+            return;
+        }
+        const id = "m" + Date.now();
+        currentMenu[id] = { name, price };
+        try {
+            localStorage.setItem("hf_menu", JSON.stringify(currentMenu));
+        } catch (e) {}
+        document.getElementById("newItemName").value = "";
+        document.getElementById("newItemPrice").value = "";
+        renderMenus();
+    }
+
+    function deleteMenuItem(key) {
+        if (!confirm("খাবারটি মেনু থেকে মুছতে চান?")) return;
+        delete currentMenu[key];
+        try {
+            localStorage.setItem("hf_menu", JSON.stringify(currentMenu));
+        } catch (e) {}
+        renderMenus();
+    }
+
+    renderMenus();
+</script>
+
+</body>
+</html>
