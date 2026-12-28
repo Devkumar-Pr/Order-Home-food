@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Order Home Food</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #f8f9fa; color: #333; }
+    header { background-color: #28a745; color: white; text-align: center; padding: 20px 10px; }
+    header h1 { margin: 0; font-size: 26px; }
+    header p { margin: 5px 0 0; font-size: 14px; }
+    main { max-width: 600px; margin: 20px auto; padding: 0 15px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+    .tabs button { flex: 1; padding: 12px; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; background-color: #e2e6ea; color: #333; }
+    .tabs button.active { background-color: #28a745; color: white; }
+    .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+    .hidden { display: none; }
+    .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; }
+    .menu-item:last-child { border-bottom: none; }
+    .qty-controls { display: flex; align-items: center; gap: 10px; }
+    .qty-controls button { width: 30px; height: 30px; border: none; background: #28a745; color: white; border-radius: 4px; font-size: 16px; cursor: pointer; }
+    .total { font-size: 20px; font-weight: bold; text-align: right; margin: 15px 0; color: #28a745; }
+    label { display: block; margin-top: 12px; font-weight: 600; font-size: 14px; }
+    input, select, textarea { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 15px; }
+    .btn { background-color: #28a745; color: white; border: none; padding: 12px 20px; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .btn-danger { background-color: #dc3545; padding: 6px 12px; font-size: 13px; }
+    .btn-secondary { background-color: #6c757d; }
+    .muted { font-size: 12px; color: #666; text-align: center; margin-top: 10px; }
+    .pass-box { background: #fff3cd; padding: 15px; border-radius: 6px; border: 1px solid #ffeeba; margin-top: 20px; }
+    .loading { text-align: center; color: #666; padding: 15px; font-style: italic; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Order Home Food</h1>
+    <p>ঘরে তৈরি সুস্বাদু খাবার</p>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button id="customerTab" class="active" onclick="showCustomer()">Customer Order</button>
+      <button id="adminTab" onclick="checkAdminAccess()">Admin Panel 🔒</button>
+    </div>
+
+    <section id="customer">
+      <div class="card">
+        <h2>আজকের খাবারের মেনু</h2>
+        <div id="menu"><div class="loading">মেনু লোড হচ্ছে...</div></div>
+        <div class="total"><span>মোট: </span><span>₹<span id="total">0</span></span></div>
+
+        <label>আপনার নাম</label>
+        <input id="custName" placeholder="নাম লিখুন">
+
+        <label>মোবাইল নম্বর</label>
+        <input id="custPhone" inputmode="numeric" placeholder="মোবাইল নম্বর">
+
+        <label>অর্ডারের ধরন</label>
+        <select id="delivery">
+          <option value="Home Delivery">Home Delivery</option>
+          <option value="Pickup">Pickup</option>
+        </select>
+
+        <label>ঠিকানা (Home Delivery হলে)</label>
+        <textarea id="address" placeholder="সম্পূর্ণ ঠিকানা"></textarea>
+
+        <label>পেমেন্ট</label>
+        <select id="payment">
+          <option value="Cash">Cash</option>
+          <option value="UPI">UPI</option>
+        </select>
+
+        <button class="btn" style="width:100%; margin-top:15px;" onclick="sendOrder()">WhatsApp-এ অর্ডার পাঠান</button>
+        <p class="muted">WhatsApp-এ অর্ডারের মেসেজ তৈরি হবে। পাঠানোর আগে WhatsApp-এ Send চাপুন।</p>
+      </div>
+    </section>
+
+    <section id="admin" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2>মেনু পরিচালনা (লাইভ আপডেট)</h2>
+          <button class="btn btn-secondary" style="padding:6px 12px; font-size:13px;" onclick="logoutAdmin()">লক করুন</button>
+        </div>
+        <div id="adminMenu"></div>
+
+        <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
+
+        <h3>নতুন খাবার যোগ করুন</h3>
+        <label>খাবারের নাম</label>
+        <input id="newName" placeholder="যেমন: চিকেন বিরিয়ানি">
+
+        <label>দাম (₹)</label>
+        <input id="newPrice" type="number" min="0" placeholder="যেমন: 120">
+
+        <button class="btn" id="addBtn" style="width:100%; margin-top:12px;" onclick="addFood()">খাবার যোগ করুন</button>
+      </div>
+
+      <div class="card pass-box">
+        <h3>অ্যাডমিন পাসওয়ার্ড পরিবর্তন করুন</h3>
+        <label>পুরনো পাসওয়ার্ড</label>
+        <input type="password" id="oldPass" placeholder="বর্তমান পাসওয়ার্ড লিখুন">
+
+        <label>নতুন পাসওয়ার্ড</label>
+        <input type="password" id="newPass" placeholder="নতুন পাসওয়ার্ড লিখুন">
+
+        <button class="btn" style="width:100%; margin-top:12px; background:#007bff;" onclick="changePassword()">পাসওয়ার্ড আপডেট করুন</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const WHATSAPP_NUMBER = "919749267703";
+    const DB_URL = "https://order-home-food-default-rtdb.firebaseio.com";
+    const RECOVERY_CODE = "DEV2026";
+
+    let menuItems = [];
+    let cart = {};
+    let currentAdminPass = "admin123";
+
+    const defaultMenu = [
+      { name: "ভাত, ডাল, সবজি", price: 60 },
+      { name: "চিকেন কারি (৪ পিস)", price: 110 },
+      { name: "ডিমের ঝোল (২ পিস)", price: 50 },
+      { name: "রুটি (৪ পিস) ও তড়কা", price: 70 }
+    ];
+
+    async function loadLiveMenu() {
+      try {
+        const res = await fetch(`${DB_URL}/menu.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("Network response was not ok");
+        const data = await res.json();
+        if (data && Array.isArray(data) && data.length > 0) {
+          menuItems = data.filter(item => item !== null);
+        } else if (data && typeof data === "object") {
+          menuItems = Object.values(data).filter(item => item !== null);
+        } else {
+          menuItems = [...defaultMenu];
+          await saveLiveMenu();
+        }
+      } catch (e) {
+        console.error("Database load error:", e);
+        menuItems = [...defaultMenu];
+      }
+      renderMenu();
+    }
+
+    async function saveLiveMenu() {
+      try {
+        const res = await fetch(`${DB_URL}/menu.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(menuItems)
+        });
+        if (!res.ok) {
+          alert("ডাটাবেসে সেভ হয়নি! Firebase Rules চেক করুন।");
+          return false;
+        }
+        return true;
+      } catch (e) {
+        alert("ইন্টারনেট বা ডাটাবেস সংযোগে সমস্যা হয়েছে!");
+        return false;
+      }
+    }
+
+    async function loadAdminPassword() {
+      try {
+        const res = await fetch(`${DB_URL}/adminPass.json?t=${Date.now()}`, { cache: "no-store" });
+        const pass = await res.json();
+        if (pass) {
+          currentAdminPass = pass;
+        } else {
+          await saveAdminPassword("admin123");
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function saveAdminPassword(newPass) {
+      currentAdminPass = newPass;
+      try {
+        await fetch(`${DB_URL}/adminPass.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newPass)
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderMenu() {
+      const menuDiv = document.getElementById("menu");
+      const adminDiv = document.getElementById("adminMenu");
+      menuDiv.innerHTML = "";
+      adminDiv.innerHTML = "";
+
+      if (menuItems.length === 0) {
+        menuDiv.innerHTML = '<div class="loading">বর্তমানে কোনো খাবার উপলব্ধ নেই।</div>';
+        adminDiv.innerHTML = '<div class="loading">মেনু খালি আছে। নিচ থেকে খাবার যোগ করুন।</div>';
+      }
+
+      menuItems.forEach((item, index) => {
+        const qty = cart[index] || 0;
+        menuDiv.innerHTML += `
+          <div class="menu-item">
+            <div>
+              <strong>${item.name}</strong><br>
+              <span style="color:#28a745; font-weight:bold;">₹${item.price}</span>
+            </div>
+            <div class="qty-controls">
+              <button onclick="updateQty(${index}, -1)">-</button>
+              <span>${qty}</span>
+              <button onclick="updateQty(${index}, 1)">+</button>
+            </div>
+          </div>
+        `;
+
+        adminDiv.innerHTML += `
+          <div class="menu-item">
+            <div>
+              <strong>${item.name}</strong> - ₹${item.price}
+            </div>
+            <button class="btn btn-danger" onclick="deleteFood(${index})">মুছুন</button>
+          </div>
+        `;
+      });
+      calculateTotal();
+    }
+
+    function updateQty(index, change) {
+      cart[index] = (cart[index] || 0) + change;
+      if (cart[index] < 0) cart[index] = 0;
+      renderMenu();
+    }
+
+    function calculateTotal() {
+      let total = 0;
+      menuItems.forEach((item, index) => {
+        total += (cart[index] || 0) * item.price;
+      });
+      document.getElementById("total").innerText = total;
+    }
+
+    function showCustomer() {
+      document.getElementById("customer").classList.remove("hidden");
+      document.getElementById("admin").classList.add("hidden");
+      document.getElementById("customerTab").classList.add("active");
+      document.getElementById("adminTab").classList.remove("active");
+      loadLiveMenu();
+    }
+
+    async function checkAdminAccess() {
+      await loadAdminPassword();
+      const inputPass = prompt("অ্যাডমিন পাসওয়ার্ড দিন:\n(পাসওয়ার্ড ভুলে গেলে 'forget' লিখে OK চাপুন)");
+
+      if (inputPass === null) return;
+
+      if (inputPass.toLowerCase() === "forget") {
+        const code = prompt("পাসওয়ার্ড রিসেট করতে সিকিউরিটি কোড দিন:");
+        if (code === RECOVERY_CODE) {
+          const newResetPass = prompt("নতুন পাসওয়ার্ড লিখুন:");
+          if (newResetPass && newResetPass.trim().length >= 4) {
+            await saveAdminPassword(newResetPass.trim());
+            alert("পাসওয়ার্ড সফলভাবে রিসেট হয়েছে! এখন নতুন পাসওয়ার্ড দিয়ে লগইন করুন।");
+          } else {
+            alert("পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে!");
+          }
+        } else {
+          alert("ভুল সিকিউরিটি কোড!");
+        }
+        return;
+      }
+
+      if (inputPass === currentAdminPass) {
+        document.getElementById("customer").classList.add("hidden");
+        document.getElementById("admin").classList.remove("hidden");
+        document.getElementById("adminTab").classList.add("active");
+        document.getElementById("customerTab").classList.remove("active");
+        await loadLiveMenu();
+      } else {
+        alert("ভুল পাসওয়ার্ড! আপনি অ্যাডমিন প্যানেলে ঢুকতে পারবেন না।");
+      }
+    }
+
+    function logoutAdmin() {
+      showCustomer();
+    }
+
+    async function changePassword() {
+      const oldP = document.getElementById("oldPass").value;
+      const newP = document.getElementById("newPass").value;
+
+      if (oldP !== currentAdminPass) {
+        alert("পুরনো পাসওয়ার্ডটি সঠিক নয়!");
+        return;
+      }
+      if (!newP || newP.trim().length < 4) {
+        alert("নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের দিন!");
+        return;
+      }
+
+      await saveAdminPassword(newP.trim());
+      document.getElementById("oldPass").value = "";
+      document.getElementById("newPass").value = "";
+      alert("পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে!");
+    }
+
+    async function addFood() {
+      const name = document.getElementById("newName").value.trim();
+      const price = parseFloat(document.getElementById("newPrice").value);
+      if (!name || isNaN(price) || price <= 0) {
+        alert("সঠিক খাবারের নাম ও দাম দিন!");
+        return;
+      }
+      const btn = document.getElementById("addBtn");
+      btn.innerText = "সেভ হচ্ছে...";
+      btn.disabled = true;
+
+      menuItems.push({ name, price });
+      const saved = await saveLiveMenu();
+      
+      document.getElementById("newName").value = "";
+      document.getElementById("newPrice").value = "";
+      btn.innerText = "খাবার যোগ করুন";
+      btn.disabled = false;
+      renderMenu();
+      if (saved) {
+        alert("নতুন খাবার সফলভাবে সেভ হয়েছে! রিফ্রেশ করলেও এটি থাকবে।");
+      }
+    }
+
+    async function deleteFood(index) {
+      if (confirm("আপনি কি এই খাবারটি মুছে ফেলতে চান?")) {
+        menuItems.splice(index, 1);
+        cart = {};
+        await saveLiveMenu();
+        renderMenu();
+      }
+    }
+
+    function sendOrder() {
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const delivery = document.getElementById("delivery").value;
+      const address = document.getElementById("address").value.trim();
+      const payment = document.getElementById("payment").value;
+      const total = document.getElementById("total").innerText;
+
+      if (total === "0") {
+        alert("অনুগ্রহ করে অন্তত একটি খাবার সিলেক্ট করুন!");
+        return;
+      }
+      if (!name || !phone) {
+        alert("আপনার নাম ও মোবাইল নম্বর দিন!");
+        return;
+      }
+
+      let orderList = "";
+      menuItems.forEach((item, index) => {
+        if (cart[index] > 0) {
+          orderList += `- ${item.name} x ${cart[index]} = ₹${item.price * cart[index]}\n`;
+        }
+      });
+
+      const msg = `*নতুন খাবারের অর্ডার*\n\n*নাম:* ${name}\n*মোবাইল:* ${phone}\n*ধরন:* ${delivery}\n*ঠিকানা:* ${address || "প্রযোজ্য নয়"}\n*পেমেন্ট:* ${payment}\n\n*অর্ডার তালিকা:*\n${orderList}\n*মোট বিল: ₹${total}*`;
+      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank");
+    }
+
+    loadLiveMenu();
+    loadAdminPassword();
+  </script>
+
+</body>
+</html>
