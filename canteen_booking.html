@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Dashboard - Canteen Booking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f3f5f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .purple-card { background: linear-gradient(135deg, #635bff 0%, #855cf8 100%); }
+        .shift-btn.active { border-color: #635bff; background-color: #eef0ff; color: #4f46e5; font-weight: 600; }
+        .meal-btn.active-yes { background-color: #10b981; color: white; border-color: #10b981; }
+        .meal-btn.active-no { background-color: #ef4444; color: white; border-color: #ef4444; }
+        .pref-btn.active { background-color: #635bff; color: white; border-color: #635bff; }
+    </style>
+</head>
+<body class="pb-10">
+
+    <!-- Top Navbar -->
+    <div class="bg-white shadow-sm px-4 py-3 flex justify-between items-center sticky top-0 z-10">
+        <div class="flex items-center gap-3">
+            <button class="border rounded-md p-2 text-gray-600"><i class="fas fa-bars"></i></button>
+            <h1 class="font-semibold text-gray-800 text-lg">Employee Dashboard</h1>
+        </div>
+        <div class="border rounded-full px-3 py-1 text-gray-600 text-sm flex items-center gap-1">
+            <i class="fas fa-user-circle text-lg"></i>
+            <i class="fas fa-caret-down text-xs"></i>
+        </div>
+    </div>
+
+    <div class="max-w-md mx-auto p-4 space-y-4">
+        
+        <!-- Header Info -->
+        <div>
+            <h2 class="text-xl font-bold text-gray-800">My Meal Preference</h2>
+            <p class="text-xs text-gray-500 mt-0.5"><i class="fas fa-user mr-1"></i> Dev Kumar Pradhan &nbsp;|&nbsp; ID: ASO108</p>
+            <button onclick="showLastToken()" class="mt-2 bg-white border border-gray-300 text-blue-600 text-xs font-medium px-3 py-1.5 rounded-md shadow-sm flex items-center gap-1.5">
+                <i class="fas fa-qrcode"></i> View Active QR Token
+            </button>
+        </div>
+
+        <!-- 4 Status Cards -->
+        <div class="grid grid-cols-2 gap-3">
+            <div class="purple-card rounded-xl p-3 text-white shadow-sm">
+                <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center mb-2"><i class="fas fa-coffee text-xs"></i></div>
+                <p class="text-xs font-medium opacity-90">Tomorrow Breakfast</p>
+                <span id="status-bf" class="inline-block mt-1.5 bg-white text-amber-600 text-[10px] font-bold px-2.5 py-0.5 rounded-full w-full text-center">Pending</span>
+            </div>
+            <div class="purple-card rounded-xl p-3 text-white shadow-sm">
+                <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center mb-2"><i class="fas fa-utensils text-xs"></i></div>
+                <p class="text-xs font-medium opacity-90">Tomorrow Lunch</p>
+                <span id="status-ln" class="inline-block mt-1.5 bg-white text-amber-600 text-[10px] font-bold px-2.5 py-0.5 rounded-full w-full text-center">Pending</span>
+            </div>
+            <div class="purple-card rounded-xl p-3 text-white shadow-sm">
+                <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center mb-2"><i class="fas fa-moon text-xs"></i></div>
+                <p class="text-xs font-medium opacity-90">Tomorrow Dinner</p>
+                <span id="status-dn" class="inline-block mt-1.5 bg-white text-amber-600 text-[10px] font-bold px-2.5 py-0.5 rounded-full w-full text-center">Pending</span>
+            </div>
+            <div class="purple-card rounded-xl p-3 text-white shadow-sm">
+                <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center mb-2"><i class="fas fa-clock text-xs"></i></div>
+                <p class="text-xs font-medium opacity-90">Deadlines</p>
+                <span class="inline-block mt-1.5 bg-white text-gray-800 text-[9px] font-bold px-1.5 py-0.5 rounded-full w-full text-center truncate">B&L: 8:30 PM | D: 12 PM</span>
+            </div>
+        </div>
+
+        <!-- Step 1: Select Shift -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <h3 class="font-bold text-gray-800 text-sm flex items-center gap-1.5">
+                <i class="fas fa-id-badge text-blue-600"></i> Step 1 — Select Your Shift
+            </h3>
+            <p class="text-xs text-gray-500 mt-1 mb-3">Choose your shift first. Meal cards appear based on what your shift includes.</p>
+            
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="selectShift('Shift A', ['bf', 'ln'], this)" class="shift-btn border border-gray-200 rounded-lg p-2.5 text-center transition">
+                    <div class="text-sm font-semibold text-gray-800">Shift A</div>
+                    <div class="text-[11px] text-gray-500 mt-0.5">🌅 Breakfast &nbsp;🍽️ Lunch</div>
+                </button>
+                <button onclick="selectShift('General', ['ln'], this)" class="shift-btn border border-gray-200 rounded-lg p-2.5 text-center transition">
+                    <div class="text-sm font-semibold text-gray-800">Shift General</div>
+                    <div class="text-[11px] text-gray-500 mt-0.5">🍽️ Lunch</div>
+                </button>
+                <button onclick="selectShift('Shift B', ['dn'], this)" class="shift-btn border border-gray-200 rounded-lg p-2.5 text-center transition">
+                    <div class="text-sm font-semibold text-gray-800">Shift B</div>
+                    <div class="text-[11px] text-gray-500 mt-0.5">🌙 Dinner</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 2: Meal Selection -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 space-y-4">
+            <h3 class="font-bold text-gray-800 text-sm">Step 2 — Meal Selection</h3>
+            
+            <div>
+                <label class="block text-xs text-gray-500 mb-1">Select Meal Date</label>
+                <input type="date" id="meal-date" value="2027-01-03" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 focus:outline-none focus:border-indigo-500">
+            </div>
+
+            <!-- Warning Box (Shown before shift selection) -->
+            <div id="shift-warning" class="bg-amber-50 border border-dashed border-amber-400 rounded-xl p-5 text-center">
+                <i class="fas fa-exclamation-triangle text-amber-500 text-2xl mb-2"></i>
+                <p class="text-xs font-bold text-amber-800">Please select your shift above (Step 1) to enable meal submission.</p>
+                <p class="text-[11px] text-amber-700 mt-1">Meal cards will appear once your shift is selected.</p>
+            </div>
+
+            <!-- Dynamic Meal Cards Container -->
+            <div id="meal-cards-container" class="hidden space-y-3">
+                
+                <!-- Breakfast Card -->
+                <div id="card-bf" class="meal-card hidden border border-gray-200 rounded-xl p-3.5 bg-gray-50/50">
+                    <div class="font-semibold text-sm text-gray-800 mb-2">🌅 Breakfast</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setMeal('bf', 'Yes', this)" class="meal-btn bg-white border border-gray-300 py-1.5 rounded-lg text-xs font-medium">Yes</button>
+                        <button onclick="setMeal('bf', 'No', this)" class="meal-btn bg-white border border-gray-300 py-1.5 rounded-lg text-xs font-medium">No</button>
+                    </div>
+                </div>
+
+                <!-- Lunch Card -->
+                <div id="card-ln" class="meal-card hidden border border-gray-200 rounded-xl p-3.5 bg-gray-50/50 space-y-2.5">
+                    <div class="font-semibold text-sm text-gray-800">🍽️ Lunch</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setMeal('ln', 'Yes', this)" class="meal-btn bg-white border border-gray-300 py-1.5 rounded-lg text-xs font-medium">Yes</button>
+                        <button onclick="setMeal('ln', 'No', this)" class="meal-btn bg-white border border-gray-300 py-1.5 rounded-lg text-xs font-medium">No</button>
+                    </div>
+                    <!-- Extra Preferences for Lunch -->
+                    <div id="ln-prefs" class="hidden pt-2 border-t border-gray-200 space-y-2">
+                        <div class="flex gap-2">
+                            <button onclick="setPref('type', 'Veg', this)" class="pref-btn active flex-1 border border-gray-300 py-1 rounded text-xs">🟢 Veg</button>
+                            <button onclick="setPref('type', 'Non-Veg', this)" class="pref-btn bg-white flex-1 border border-gray-300 py-1 rounded text-xs">🔴 Non-Veg</button>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="setPref('staple', 'Rice', this)" class="pref-btn active flex-1 border border-gray-300 py-1 rounded text-xs">🍚 Rice</button>
+                            <button onclick="setPref('staple', 'Roti', this)" class="pref-btn bg-white flex-1 border border-gray-300 py-1 rounded text-xs">🫓 Roti</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dinner Card -->
+                <div id="card-dn" class="meal-card hidden border border-gray-200 rounded-xl p-3.5 bg-gray-50/50 space-y-2.5">
+                    <div class="font-semibold text-sm text-gray-800">🌙 Dinner</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setMeal('dn', 'Yes', this)" class="meal-btn bg-white border border-gray-300 py-1.5 rounded-lg text-xs font-medium">Yes</button>
+                        <button onclick="setMeal('dn', 'No', this)" class="meal-btn bg-white border border-gray-300 py-1.5 rounded-lg text-xs font-medium">No</button>
+                    </div>
+                </div>
+
+                <!-- Live Summary -->
+                <div class="bg-gray-100 rounded-lg p-3 text-xs text-gray-600 space-y-1">
+                    <div class="font-semibold text-gray-700"><i class="fas fa-clipboard-list mr-1"></i> Live Summary:</div>
+                    <div class="flex justify-between">
+                        <span>🌅 Breakfast: <strong id="sum-bf">-</strong></span>
+                        <span>🍽️ Lunch: <strong id="sum-ln">-</strong></span>
+                        <span>🌙 Dinner: <strong id="sum-dn">-</strong></span>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button onclick="generateToken()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl shadow-md transition text-sm">
+                    <i class="fas fa-check-circle mr-1"></i> Submit & Generate QR Token
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Token Modal -->
+    <div id="qr-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-xl">
+            <div class="bg-emerald-600 text-white p-4 text-center">
+                <i class="fas fa-check-circle text-2xl mb-1"></i>
+                <h3 class="font-bold text-lg">Meal Token Generated</h3>
+            </div>
+            <div class="p-5 flex flex-col items-center space-y-4">
+                <div id="qrcode" class="p-3 border-2 border-dashed border-gray-300 rounded-xl bg-white"></div>
+                
+                <div class="w-full text-xs space-y-2 border-t pt-3 text-gray-600">
+                    <div class="flex justify-between"><span>Employee:</span><strong class="text-gray-800">Dev Kumar Pradhan</strong></div>
+                    <div class="flex justify-between"><span>Emp Code:</span><strong class="text-gray-800">ASO108</strong></div>
+                    <div class="flex justify-between"><span>Date:</span><strong id="modal-date" class="text-gray-800"></strong></div>
+                    <div class="flex justify-between"><span>Shift:</span><strong id="modal-shift" class="text-gray-800"></strong></div>
+                    <div class="flex justify-between"><span>Meals Booked:</span><strong id="modal-meals" class="text-emerald-600"></strong></div>
+                </div>
+
+                <p class="text-[11px] text-center text-gray-500">Show this QR code at the canteen counter to confirm your meal.</p>
+                
+                <button onclick="closeModal()" class="w-full bg-gray-800 text-white py-2 rounded-lg text-sm font-medium">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedShift = '';
+        let meals = { bf: '-', ln: '-', dn: '-' };
+        let prefs = { type: 'Veg', staple: 'Rice' };
+
+        function selectShift(shiftName, allowedMeals, btnElement) {
+            selectedShift = shiftName;
+            document.querySelectorAll('.shift-btn').forEach(b => b.classList.remove('active'));
+            btnElement.classList.add('active');
+
+            document.getElementById('shift-warning').classList.add('hidden');
+            document.getElementById('meal-cards-container').classList.remove('hidden');
+
+            meals = { bf: '-', ln: '-', dn: '-' };
+            document.querySelectorAll('.meal-btn').forEach(b => b.classList.remove('active-yes', 'active-no'));
+            document.getElementById('ln-prefs').classList.add('hidden');
+            updateSummary();
+
+            ['bf', 'ln', 'dn'].forEach(m => {
+                const card = document.getElementById('card-' + m);
+                if (allowedMeals.includes(m)) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+        }
+
+        function setMeal(mealType, choice, btn) {
+            meals[mealType] = choice;
+            const parent = btn.parentElement;
+            parent.querySelectorAll('.meal-btn').forEach(b => b.classList.remove('active-yes', 'active-no'));
+            btn.classList.add(choice === 'Yes' ? 'active-yes' : 'active-no');
+
+            if (mealType === 'ln') {
+                document.getElementById('ln-prefs').classList.toggle('hidden', choice !== 'Yes');
+            }
+            updateSummary();
+        }
+
+        function setPref(category, val, btn) {
+            prefs[category] = val;
+            btn.parentElement.querySelectorAll('.pref-btn').forEach(b => {
+                b.classList.remove('active');
+                b.classList.add('bg-white');
+            });
+            btn.classList.add('active');
+            btn.classList.remove('bg-white');
+            updateSummary();
+        }
+
+        function updateSummary() {
+            document.getElementById('sum-bf').innerText = meals.bf;
+            document.getElementById('sum-ln').innerText = meals.ln === 'Yes' ? `Yes (${prefs.type}, ${prefs.staple})` : meals.ln;
+            document.getElementById('sum-dn').innerText = meals.dn;
+        }
+
+        function generateToken() {
+            if (meals.bf !== 'Yes' && meals.ln !== 'Yes' && meals.dn !== 'Yes') {
+                alert('Please select "Yes" for at least one meal to generate a token.');
+                return;
+            }
+
+            const dateVal = document.getElementById('meal-date').value;
+            let bookedList = [];
+            if (meals.bf === 'Yes') { bookedList.push('Breakfast'); updateStatusBadge('status-bf'); }
+            if (meals.ln === 'Yes') { bookedList.push(`Lunch (${prefs.type}, ${prefs.staple})`); updateStatusBadge('status-ln'); }
+            if (meals.dn === 'Yes') { bookedList.push('Dinner'); updateStatusBadge('status-dn'); }
+
+            const qrPayload = JSON.stringify({
+                empName: "Dev Kumar Pradhan",
+                empCode: "ASO108",
+                date: dateVal,
+                shift: selectedShift,
+                meals: bookedList.join(', '),
+                type: prefs.type,
+                staple: prefs.staple
+            });
+
+            localStorage.setItem('lastCanteenToken', qrPayload);
+
+            document.getElementById('qrcode').innerHTML = '';
+            new QRCode(document.getElementById('qrcode'), {
+                text: qrPayload,
+                width: 160,
+                height: 160
+            });
+
+            document.getElementById('modal-date').innerText = dateVal;
+            document.getElementById('modal-shift').innerText = selectedShift;
+            document.getElementById('modal-meals').innerText = bookedList.join(', ');
+
+            document.getElementById('qr-modal').classList.remove('hidden');
+            document.getElementById('qr-modal').classList.add('flex');
+        }
+
+        function updateStatusBadge(id) {
+            const el = document.getElementById(id);
+            el.innerText = 'Booked ✓';
+            el.classList.remove('text-amber-600');
+            el.classList.add('text-emerald-600');
+        }
+
+        function closeModal() {
+            document.getElementById('qr-modal').classList.add('hidden');
+            document.getElementById('qr-modal').classList.remove('flex');
+        }
+
+        function showLastToken() {
+            const saved = localStorage.getItem('lastCanteenToken');
+            if (!saved) { alert('No active token found. Please book a meal first.'); return; }
+            const data = JSON.parse(saved);
+            document.getElementById('qrcode').innerHTML = '';
+            new QRCode(document.getElementById('qrcode'), { text: saved, width: 160, height: 160 });
+            document.getElementById('modal-date').innerText = data.date;
+            document.getElementById('modal-shift').innerText = data.shift;
+            document.getElementById('modal-meals').innerText = data.meals;
+            document.getElementById('qr-modal').classList.remove('hidden');
+            document.getElementById('qr-modal').classList.add('flex');
+        }
+    </script>
+</body>
+</html>
